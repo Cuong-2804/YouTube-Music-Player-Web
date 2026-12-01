@@ -33,7 +33,7 @@ function loadPlaylist() {
     if (storedPlaylist) {
         playlist = JSON.parse(storedPlaylist);
     } else {
-        // Default playlist if local storage is empty
+     
 // Default playlist if local storage is empty
         playlist = [
             {
