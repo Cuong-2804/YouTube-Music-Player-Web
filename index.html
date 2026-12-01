@@ -114,6 +114,32 @@
                             <button class="btn btn-primary" type="button" id="youtubeSearchBtn"><i class='bx bx-search'></i> Search</button>
                         </div>
 
+                        <!-- Search Loading -->
+                        <div id="searchLoading" class="text-center d-none">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+
+                        <!-- Search Error -->
+                        <div id="searchError" class="alert alert-danger d-none" role="alert"></div>
+
                         <!-- Search Results -->
                         <div id="searchResults" class="d-none">
-                            <h6 class="fw-
+                            <h6 class="fw-bold mb-3">Search Results:</h6>
+                            <div id="searchResultsList" class="list-group"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="playerContainer" class="d-none">
+        <div id="player"></div>
+    </div>
+
+    <script src="https://unpkg.com/boxicons@2.1.4/dist/dist/boxicons.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
