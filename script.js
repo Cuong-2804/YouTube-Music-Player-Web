@@ -3,6 +3,7 @@ let playing = false;
 let songUnavailable = false;
 let progressInterval;
 let isDragging = false;
+let wasPlaying = false;
 let errorTimeout;
 let selectedVideoId;
 let countdownInterval;
@@ -27,14 +28,20 @@ const ICON_PREVIOUS = '<i class=\'bx bx-skip-previous\' ></i>';
 const ICON_NEXT = '<i class=\'bx bx-skip-next\' ></i>';
 const ICON_REPEAT = '<i class=\'bx bx-repeat\' ></i>';
 
+function formatTime(seconds) {
+    if (!seconds || isNaN(seconds) || seconds < 0) return "0:00";
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+}
+
 // Load playlist from local storage or use a default if none exists
 function loadPlaylist() {
     const storedPlaylist = localStorage.getItem('youtubeMusicPlaylist');
     if (storedPlaylist) {
         playlist = JSON.parse(storedPlaylist);
     } else {
-     
-// Default playlist if local storage is empty
+        // Default playlist if local storage is empty
         playlist = [
             {
                 videoId: 'B9otsRRe0BE',
@@ -373,10 +380,6 @@ function addSongFromSearch(event) {
     if (playlist.length === 1) {
         loadNewVideo(videoId, albumArt, newSong);
     }
-
-    // Optional: Hide search results or clear search input after adding
-    // document.getElementById('youtubeSearchInput').value = '';
-    // document.getElementById('searchResults').classList.add('d-none');
 }
 
 // Set default song name and author to the first song
@@ -405,7 +408,6 @@ window.onYouTubeIframeAPIReady = function() {
             'onReady': (event) => {
                 event.target.setVolume(100);
                 updateVolumeUI(100);
-                //event.target.playVideo();
             },
             'onStateChange': handlePlayerStateChange, 
             'onError': handleVideoError
@@ -460,11 +462,11 @@ function resetErrorState() {
     if (errorMsg) {
         errorMsg.style.display = "none"; // Hide error message
         errorMsg.innerHTML = ""; // Clear message content
-        }
+    }
 }
 
 // Attach reset function to song change event
-document.getElementById("songList").addEventListener("click", resetErrorState); // Example event listener
+document.getElementById("songList").addEventListener("click", resetErrorState);
 
 function loadNewVideo(videoId, albumArtUrl, songObject = null) {
     let albumArt = document.getElementById("albumArt");
@@ -532,9 +534,8 @@ function loadNewVideo(videoId, albumArtUrl, songObject = null) {
     // ✅ Load and play the new video
     if (typeof player === "undefined" || !player.loadVideoById) {
         document.getElementById("playerContainer").innerHTML = `<div id="player"></div>`;
-        // Ensure the API is ready before creating a player
         if (window.YT && window.YT.Player) {
-             player = new YT.Player('player', {
+            player = new YT.Player('player', {
                 videoId: videoId,
                 playerVars: {
                     autoplay: 1,
@@ -555,7 +556,6 @@ function loadNewVideo(videoId, albumArtUrl, songObject = null) {
             });
         } else {
             console.error("YouTube IFrame API not ready when trying to load new video.");
-            // Fallback or retry logic can be added here
         }
     } else {
         player.loadVideoById(videoId);
@@ -814,41 +814,31 @@ function updateProgressBar() {
                 if (repeatSong) {
                     player.seekTo(0); // Restart the current song
                     player.playVideo(); // Always play again when Repeat is ON
-                } else if (autoPlay) {
+                } else if (autoPlayToggle) {
                     playNextSong(); // Play next song if Auto-Play is ON
                 } else {
                     // Show bx-revision when the song ends and Auto-Play is OFF
-                    playPauseBtn.innerHTML = ICON_REVISION; // Use constant
-                    playing = false;
+                    playPauseBtn.innerHTML = ICON_REVISION;
                 }
             }
         }
-    }, 1000);
-}
-
-function formatTime(seconds) {
-    let mins = Math.floor(seconds / 60);
-    let secs = Math.floor(seconds % 60);
-    return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+    }, 500);
 }
 
 const progressBar = document.getElementById("progressBar");
 const progress = document.getElementById("progress");
 
 progressBar.addEventListener("mousedown", function(event) {
-    if (songUnavailable) return;
     isDragging = true;
-    wasPlaying = playing; // Store whether video was playing before dragging
+    wasPlaying = playing;
     seek(event);
 });
 
 progressBar.addEventListener("touchstart", function(event) {
-    if (songUnavailable) return;
     isDragging = true;
-    wasPlaying = playing; // Store playing state
+    wasPlaying = playing;
     seek(event.touches[0]);
-    event.preventDefault(); // Prevent page scrolling
-});
+}, { passive: true });
 
 document.addEventListener("mousemove", function(event) {
     if (isDragging) {
@@ -861,7 +851,7 @@ document.addEventListener("touchmove", function(event) {
         seek(event.touches[0]);
         event.preventDefault(); // Prevent page scrolling
     }
-});
+}, { passive: false });
 
 document.addEventListener("mouseup", function() {
     if (isDragging) {
@@ -931,7 +921,7 @@ volumeBar.addEventListener("touchstart", function (event) {
     isAdjustingVolume = true;
     adjustVolume(event.touches[0]);
     event.preventDefault(); // Prevent default scrolling
-});
+}, { passive: false });
 
 // Handle touch move
 volumeBar.addEventListener("touchmove", function (event) {
@@ -939,7 +929,7 @@ volumeBar.addEventListener("touchmove", function (event) {
         adjustVolume(event.touches[0]);
         event.preventDefault();
     }
-});
+}, { passive: false });
 
 // Handle touch end
 volumeBar.addEventListener("touchend", function () {
@@ -974,7 +964,7 @@ document.getElementById("volumeControl").addEventListener("wheel", function (eve
     }
 
     updateVolumeUI(newValue); // Ensure UI updates properly
-});
+}, { passive: false });
 
 let repeatSong = false; // Track repeat mode
 
